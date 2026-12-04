@@ -1,5 +1,8 @@
 package com.yurt_yonetim_api.dto;
 
-public class LeaveReviewRequest {
+import jakarta.validation.constraints.Size;
 
-}
+public record LeaveReviewRequest(
+        @Size(max = 500)
+        String comment
+) {}
