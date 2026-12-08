@@ -14,4 +14,4 @@ public class ApprovedLeaveState implements LeaveRequestState {
     public void reject(LeaveRequest request, String comment) {
         throw new InvalidStateTransitionException("Approved leave request cannot be rejected.");
     }
-}
+}	
