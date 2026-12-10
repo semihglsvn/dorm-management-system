@@ -1,5 +1,6 @@
 package com.yurt_yonetim_api.controller;
 
+import com.yurt_yonetim_api.controller.doc.LeaveRequestControllerDoc;
 import com.yurt_yonetim_api.dto.LeaveRequestCreateDto;
 import com.yurt_yonetim_api.dto.LeaveRequestResponse;
 import com.yurt_yonetim_api.dto.LeaveReviewRequest;
@@ -26,10 +27,11 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/leaves")
 @RequiredArgsConstructor
-public class LeaveRequestController {
+public class LeaveRequestController implements LeaveRequestControllerDoc {
 
     private final LeaveRequestService leaveRequestService;
 
+    @Override
     @PostMapping
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<LeaveRequestResponse> create(
@@ -40,24 +42,28 @@ public class LeaveRequestController {
                 .body(leaveRequestService.createLeaveRequest(dto, authentication.getName()));
     }
 
+    @Override
     @GetMapping
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<List<LeaveRequestResponse>> allLeaves(Authentication authentication) {
         return ResponseEntity.ok(leaveRequestService.getAllLeaveRequestsForStaff(authentication.getName()));
     }
 
+    @Override
     @GetMapping("/me")
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<List<LeaveRequestResponse>> myLeaves(Authentication authentication) {
         return ResponseEntity.ok(leaveRequestService.getMyLeaveRequests(authentication.getName()));
     }
 
+    @Override
     @GetMapping("/pending")
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<List<LeaveRequestResponse>> pending() {
         return ResponseEntity.ok(leaveRequestService.getPendingLeaveRequests());
     }
 
+    @Override
     @GetMapping("/on-leave")
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<List<LeaveRequestResponse>> onLeaveInRange(
@@ -67,6 +73,7 @@ public class LeaveRequestController {
         return ResponseEntity.ok(leaveRequestService.getStudentsOnLeaveInRange(startDate, endDate));
     }
 
+    @Override
     @GetMapping("/student/{studentId}")
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<List<LeaveRequestResponse>> byStudent(
@@ -78,6 +85,7 @@ public class LeaveRequestController {
         );
     }
 
+    @Override
     @PatchMapping("/{leaveId}/approve")
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<LeaveRequestResponse> approve(
@@ -87,6 +95,7 @@ public class LeaveRequestController {
         return ResponseEntity.ok(leaveRequestService.approveLeave(leaveId, reviewRequest));
     }
 
+    @Override
     @PatchMapping("/{leaveId}/reject")
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<LeaveRequestResponse> reject(

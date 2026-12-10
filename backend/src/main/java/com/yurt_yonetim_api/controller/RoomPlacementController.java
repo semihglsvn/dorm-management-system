@@ -1,5 +1,6 @@
 package com.yurt_yonetim_api.controller;
 
+import com.yurt_yonetim_api.controller.doc.RoomPlacementControllerDoc;
 import com.yurt_yonetim_api.dto.RoomPlacementRequest;
 import com.yurt_yonetim_api.dto.RoomPlacementResponse;
 import com.yurt_yonetim_api.service.RoomPlacementService;
@@ -21,34 +22,39 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/placements")
 @RequiredArgsConstructor
-public class RoomPlacementController {
+public class RoomPlacementController implements RoomPlacementControllerDoc {
 
     private final RoomPlacementService roomPlacementService;
 
+    @Override
     @PostMapping
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<RoomPlacementResponse> assign(@Valid @RequestBody RoomPlacementRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(roomPlacementService.assignStudentToRoom(request));
     }
 
+    @Override
     @PostMapping("/transfer")
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<RoomPlacementResponse> transfer(@Valid @RequestBody RoomPlacementRequest request) {
         return ResponseEntity.ok(roomPlacementService.transferStudentRoom(request));
     }
 
+    @Override
     @PatchMapping("/{placementId}/deactivate")
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<RoomPlacementResponse> deactivate(@PathVariable Long placementId) {
         return ResponseEntity.ok(roomPlacementService.deactivatePlacement(placementId));
     }
 
+    @Override
     @GetMapping("/student/{studentId}")
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<List<RoomPlacementResponse>> byStudent(@PathVariable Long studentId) {
         return ResponseEntity.ok(roomPlacementService.getPlacementsByStudent(studentId));
     }
 
+    @Override
     @GetMapping("/room/{roomId}/active")
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<List<RoomPlacementResponse>> activeByRoom(@PathVariable Long roomId) {

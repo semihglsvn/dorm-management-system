@@ -1,5 +1,6 @@
 package com.yurt_yonetim_api.controller;
 
+import com.yurt_yonetim_api.controller.doc.DormRoomControllerDoc;
 import com.yurt_yonetim_api.dto.DormRoomRequest;
 import com.yurt_yonetim_api.dto.DormRoomResponse;
 import com.yurt_yonetim_api.dto.DormRoomSearchCriteria;
@@ -24,16 +25,18 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/rooms")
 @RequiredArgsConstructor
-public class DormRoomController {
+public class DormRoomController implements DormRoomControllerDoc {
 
     private final DormRoomService dormRoomService;
 
+    @Override
     @PostMapping
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<DormRoomResponse> create(@Valid @RequestBody DormRoomRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(dormRoomService.createRoom(request));
     }
 
+    @Override
     @PutMapping("/{roomId}")
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<DormRoomResponse> update(
@@ -43,12 +46,14 @@ public class DormRoomController {
         return ResponseEntity.ok(dormRoomService.updateRoom(roomId, request));
     }
 
+    @Override
     @GetMapping("/{roomId}")
     @PreAuthorize("hasAnyRole('STUDENT', 'STAFF')")
     public ResponseEntity<DormRoomResponse> getById(@PathVariable Long roomId) {
         return ResponseEntity.ok(dormRoomService.getRoomById(roomId));
     }
 
+    @Override
     @GetMapping
     @PreAuthorize("hasAnyRole('STUDENT', 'STAFF')")
     public ResponseEntity<List<DormRoomResponse>> search(
@@ -64,6 +69,7 @@ public class DormRoomController {
         return ResponseEntity.ok(dormRoomService.searchRooms(criteria));
     }
 
+    @Override
     @DeleteMapping("/{roomId}")
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<Void> delete(@PathVariable Long roomId) {

@@ -1,0 +1,1358 @@
+openapi: 3.1.0
+info:
+  title: PRJ-2 Yurt Yönetim Sistemi API
+  description: REST API for dormitory student, room, placement, and leave management
+  version: 0.0.1-SNAPSHOT
+servers:
+- url: http://localhost:8080
+  description: Generated server url
+security:
+- bearerAuth: []
+tags:
+- name: Leave Requests
+  description: Student leave requests, staff review workflow, and leave queries
+- name: Dorm Rooms
+  description: Dormitory room creation, updates, occupancy search, and removal
+- name: Room Placements
+  description: Assigning, transferring, deactivating, and querying room placements
+- name: Students
+  description: Student account management, search, and profile endpoints
+- name: Authentication
+  description: Login, registration, password updates, and password recovery
+paths:
+  /api/students/{studentId}/profile:
+    put:
+      tags:
+      - Students
+      summary: Update student profile
+      description: Updates allowed profile fields (email, phone, address). Students
+        can only update their own profile.
+      operationId: updateProfile
+      parameters:
+      - name: studentId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentProfileUpdateRequest'
+        required: true
+      responses:
+        '403':
+          description: Access denied
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/StudentResponse'
+        '200':
+          description: Profile updated
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/StudentResponse'
+        '409':
+          description: Email already in use
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/StudentResponse'
+        '404':
+          description: Student not found
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/StudentResponse'
+        '400':
+          description: Invalid profile fields
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/StudentResponse'
+  /api/rooms/{roomId}:
+    get:
+      tags:
+      - Dorm Rooms
+      summary: Get room by ID
+      description: Returns room details and current occupancy counts.
+      operationId: getById
+      parameters:
+      - name: roomId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '404':
+          description: Room not found
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/DormRoomResponse'
+        '200':
+          description: Room retrieved
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/DormRoomResponse'
+    put:
+      tags:
+      - Dorm Rooms
+      summary: Update dorm room (Staff)
+      description: Updates room details while ensuring capacity is not reduced below
+        active occupants.
+      operationId: update
+      parameters:
+      - name: roomId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DormRoomRequest'
+        required: true
+      responses:
+        '200':
+          description: Room updated
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/DormRoomResponse'
+        '403':
+          description: Staff role required
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/DormRoomResponse'
+        '404':
+          description: Room not found
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/DormRoomResponse'
+        '400':
+          description: Capacity below active occupants or invalid input
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/DormRoomResponse'
+        '409':
+          description: Duplicate building and room number
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/DormRoomResponse'
+    delete:
+      tags:
+      - Dorm Rooms
+      summary: Delete dorm room (Staff)
+      description: Deletes a room only if it has no active placements.
+      operationId: delete
+      parameters:
+      - name: roomId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '400':
+          description: Room has active placements
+        '204':
+          description: Room deleted
+        '403':
+          description: Staff role required
+        '404':
+          description: Room not found
+  /api/auth/change-password:
+    put:
+      tags:
+      - Authentication
+      summary: Change password
+      description: Updates the authenticated user's password after verifying the current
+        password.
+      operationId: changePassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+        required: true
+      responses:
+        '200':
+          description: Password updated
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: Current password mismatch or weak new password
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '401':
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+  /api/students:
+    get:
+      tags:
+      - Students
+      summary: List or search students (Staff)
+      description: Returns all students or filters by name, surname, student number,
+        or room number.
+      operationId: listOrSearch
+      parameters:
+      - name: query
+        in: query
+        description: Optional search filter (name, surname, student number, or room
+          number)
+        required: false
+        schema:
+          type: string
+      responses:
+        '403':
+          description: Staff role required
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudentResponse'
+        '200':
+          description: Students retrieved
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudentResponse'
+    post:
+      tags:
+      - Students
+      summary: Create student account (Staff)
+      description: Creates a new student account, generates temporary credentials,
+        and dispatches credentials via email.
+      operationId: createStudent
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffStudentCreateRequest'
+        required: true
+      responses:
+        '400':
+          description: Invalid request payload
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/StudentCreatedResponse'
+        '403':
+          description: Staff role required
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/StudentCreatedResponse'
+        '201':
+          description: Student created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/StudentCreatedResponse'
+        '409':
+          description: Duplicate username, email, or student number
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/StudentCreatedResponse'
+  /api/rooms:
+    get:
+      tags:
+      - Dorm Rooms
+      summary: List or search dorm rooms
+      description: Filters rooms by building name, room number, or availability.
+      operationId: search
+      parameters:
+      - name: buildingName
+        in: query
+        description: Optional building name filter
+        required: false
+        schema:
+          type: string
+      - name: roomNumber
+        in: query
+        description: Optional room number filter
+        required: false
+        schema:
+          type: string
+      - name: onlyAvailable
+        in: query
+        description: Return only rooms with available spots
+        required: false
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: Rooms retrieved
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DormRoomResponse'
+    post:
+      tags:
+      - Dorm Rooms
+      summary: Create dorm room (Staff)
+      description: Creates a new room with building name, room number, capacity, and
+        optional features.
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DormRoomRequest'
+        required: true
+      responses:
+        '403':
+          description: Staff role required
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/DormRoomResponse'
+        '201':
+          description: Room created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/DormRoomResponse'
+        '400':
+          description: Invalid room payload
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/DormRoomResponse'
+        '409':
+          description: Room already exists in building
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/DormRoomResponse'
+  /api/placements:
+    post:
+      tags:
+      - Room Placements
+      summary: Assign student to room (Staff)
+      description: Creates an active placement after checking capacity, date range,
+        and student placement overlaps.
+      operationId: assign
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoomPlacementRequest'
+        required: true
+      responses:
+        '404':
+          description: Student or room not found
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/RoomPlacementResponse'
+        '201':
+          description: Placement created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/RoomPlacementResponse'
+        '403':
+          description: Staff role required
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/RoomPlacementResponse'
+        '400':
+          description: Invalid dates or business rule violation
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/RoomPlacementResponse'
+        '409':
+          description: Room full or overlapping placement
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/RoomPlacementResponse'
+  /api/placements/transfer:
+    post:
+      tags:
+      - Room Placements
+      summary: Transfer student to another room (Staff)
+      description: Deactivates the current active placement if present and creates
+        a new placement in the target room.
+      operationId: transfer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoomPlacementRequest'
+        required: true
+      responses:
+        '404':
+          description: Student or room not found
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/RoomPlacementResponse'
+        '409':
+          description: Target room full or overlapping placement
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/RoomPlacementResponse'
+        '403':
+          description: Staff role required
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/RoomPlacementResponse'
+        '200':
+          description: Room transfer completed
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/RoomPlacementResponse'
+        '400':
+          description: Invalid request or same room
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/RoomPlacementResponse'
+  /api/leaves:
+    get:
+      tags:
+      - Leave Requests
+      summary: Get all leave requests (Staff)
+      description: Returns all student leave requests ordered by start date descending.
+      operationId: allLeaves
+      responses:
+        '200':
+          description: All leave requests retrieved
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveRequestResponse'
+        '403':
+          description: Staff role required
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveRequestResponse'
+    post:
+      tags:
+      - Leave Requests
+      summary: Create leave request (Student)
+      description: Submits a new leave request with start date, end date, and reason.
+      operationId: create_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveRequestCreateDto'
+        required: true
+      responses:
+        '400':
+          description: Invalid dates or policy rule violation
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/LeaveRequestResponse'
+        '403':
+          description: Student role required
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/LeaveRequestResponse'
+        '201':
+          description: Leave request submitted
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/LeaveRequestResponse'
+  /api/auth/reset-password:
+    post:
+      tags:
+      - Authentication
+      summary: Reset password with code
+      description: Resets account password using a valid reset token/code.
+      operationId: resetPassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+        required: true
+      responses:
+        '200':
+          description: Password reset successful
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: Invalid or expired reset code
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+  /api/auth/register:
+    post:
+      tags:
+      - Authentication
+      summary: Register user
+      description: Registers a new user account and returns authentication details.
+      operationId: register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreateRequest'
+        required: true
+      responses:
+        '201':
+          description: User registered
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Invalid registration data
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '409':
+          description: Username or email already exists
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+  /api/auth/login:
+    post:
+      tags:
+      - Authentication
+      summary: Sign in
+      description: Authenticates using username, email, or student number and returns
+        a JWT token.
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid credentials
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+  /api/auth/forgot-password:
+    post:
+      tags:
+      - Authentication
+      summary: Request password reset code
+      description: Initiates password recovery by sending a reset code if a matching
+        account exists.
+      operationId: forgotPassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+        required: true
+      responses:
+        '200':
+          description: Reset request processed
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+  /api/placements/{placementId}/deactivate:
+    patch:
+      tags:
+      - Room Placements
+      summary: Deactivate placement (Staff)
+      description: Marks an active placement as inactive and updates end date if in
+        the future.
+      operationId: deactivate
+      parameters:
+      - name: placementId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '403':
+          description: Staff role required
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/RoomPlacementResponse'
+        '200':
+          description: Placement deactivated
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/RoomPlacementResponse'
+        '400':
+          description: Placement already inactive
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/RoomPlacementResponse'
+        '404':
+          description: Placement not found
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/RoomPlacementResponse'
+  /api/leaves/{leaveId}/reject:
+    patch:
+      tags:
+      - Leave Requests
+      summary: Reject leave request (Staff)
+      description: Rejects a pending leave request with an optional staff comment.
+      operationId: reject
+      parameters:
+      - name: leaveId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveReviewRequest'
+      responses:
+        '200':
+          description: Leave request rejected
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/LeaveRequestResponse'
+        '403':
+          description: Staff role required
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/LeaveRequestResponse'
+        '400':
+          description: Invalid state transition
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/LeaveRequestResponse'
+        '404':
+          description: Leave request not found
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/LeaveRequestResponse'
+  /api/leaves/{leaveId}/approve:
+    patch:
+      tags:
+      - Leave Requests
+      summary: Approve leave request (Staff)
+      description: Approves a pending leave request with an optional staff comment.
+      operationId: approve
+      parameters:
+      - name: leaveId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveReviewRequest'
+      responses:
+        '403':
+          description: Staff role required
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/LeaveRequestResponse'
+        '400':
+          description: Invalid state transition
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/LeaveRequestResponse'
+        '404':
+          description: Leave request not found
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/LeaveRequestResponse'
+        '200':
+          description: Leave request approved
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/LeaveRequestResponse'
+  /api/students/{studentId}:
+    get:
+      tags:
+      - Students
+      summary: Get student profile
+      description: Returns student profile, active room info, and roommates. Students
+        can only access their own profile.
+      operationId: getById_1
+      parameters:
+      - name: studentId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '403':
+          description: Access denied
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/StudentResponse'
+        '200':
+          description: Student profile retrieved
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/StudentResponse'
+        '404':
+          description: Student not found
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/StudentResponse'
+  /api/placements/student/{studentId}:
+    get:
+      tags:
+      - Room Placements
+      summary: Get placements by student (Staff)
+      description: Lists placement history for a given student ordered by start date
+        descending.
+      operationId: byStudent
+      parameters:
+      - name: studentId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: Placements retrieved
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoomPlacementResponse'
+        '403':
+          description: Staff role required
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoomPlacementResponse'
+        '404':
+          description: Student not found
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoomPlacementResponse'
+  /api/placements/room/{roomId}/active:
+    get:
+      tags:
+      - Room Placements
+      summary: Get active placements by room (Staff)
+      description: Lists currently active placements in a specific room.
+      operationId: activeByRoom
+      parameters:
+      - name: roomId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '403':
+          description: Staff role required
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoomPlacementResponse'
+        '404':
+          description: Room not found
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoomPlacementResponse'
+        '200':
+          description: Active placements retrieved
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoomPlacementResponse'
+  /api/leaves/student/{studentId}:
+    get:
+      tags:
+      - Leave Requests
+      summary: Get leave history for a student (Staff)
+      description: Returns leave history for the specified student ID.
+      operationId: byStudent_1
+      parameters:
+      - name: studentId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: Student leave history retrieved
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveRequestResponse'
+        '403':
+          description: Staff role required
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveRequestResponse'
+        '404':
+          description: Student not found
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveRequestResponse'
+  /api/leaves/pending:
+    get:
+      tags:
+      - Leave Requests
+      summary: Get pending leave requests (Staff)
+      description: Returns leave requests awaiting staff approval or rejection.
+      operationId: pending
+      responses:
+        '403':
+          description: Staff role required
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveRequestResponse'
+        '200':
+          description: Pending leave requests retrieved
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveRequestResponse'
+  /api/leaves/on-leave:
+    get:
+      tags:
+      - Leave Requests
+      summary: Get approved leaves in date range (Staff)
+      description: Lists students with approved leave overlapping the given start
+        and end dates.
+      operationId: onLeaveInRange
+      parameters:
+      - name: startDate
+        in: query
+        description: Range start date (YYYY-MM-DD)
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: endDate
+        in: query
+        description: Range end date (YYYY-MM-DD)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '400':
+          description: Start date after end date
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveRequestResponse'
+        '403':
+          description: Staff role required
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveRequestResponse'
+        '200':
+          description: Approved leaves in range retrieved
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveRequestResponse'
+  /api/leaves/me:
+    get:
+      tags:
+      - Leave Requests
+      summary: Get my leave requests (Student)
+      description: Returns the authenticated student's leave requests and history.
+      operationId: myLeaves
+      responses:
+        '403':
+          description: Student role required
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveRequestResponse'
+        '200':
+          description: Student leave requests retrieved
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveRequestResponse'
+components:
+  schemas:
+    StudentProfileUpdateRequest:
+      type: object
+      properties:
+        email:
+          type: string
+        phone:
+          type: string
+          maxLength: 25
+          minLength: 0
+        address:
+          type: string
+          maxLength: 255
+          minLength: 0
+    RoommateSummaryResponse:
+      type: object
+      properties:
+        studentId:
+          type: integer
+          format: int64
+        studentNumber:
+          type: string
+        fullName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+    StudentResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        studentNumber:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        address:
+          type: string
+        currentBuilding:
+          type: string
+        currentRoomNumber:
+          type: string
+        currentRoomCapacity:
+          type: integer
+          format: int32
+        placementStartDate:
+          type: string
+          format: date
+        placementEndDate:
+          type: string
+          format: date
+        roommates:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoommateSummaryResponse'
+    DormRoomRequest:
+      type: object
+      properties:
+        buildingName:
+          type: string
+          maxLength: 80
+          minLength: 0
+        roomNumber:
+          type: string
+          maxLength: 20
+          minLength: 0
+        capacity:
+          type: integer
+          format: int32
+          minimum: 1
+        features:
+          type: string
+          maxLength: 255
+          minLength: 0
+      required:
+      - buildingName
+      - roomNumber
+    DormRoomResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        buildingName:
+          type: string
+        roomNumber:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+        activeOccupants:
+          type: integer
+          format: int32
+        availableSpots:
+          type: integer
+          format: int32
+        features:
+          type: string
+    ChangePasswordRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+          maxLength: 100
+          minLength: 6
+      required:
+      - currentPassword
+      - newPassword
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+    StaffStudentCreateRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+          maxLength: 60
+          minLength: 0
+        lastName:
+          type: string
+          maxLength: 60
+          minLength: 0
+        studentNumber:
+          type: string
+          maxLength: 30
+          minLength: 0
+        username:
+          type: string
+          maxLength: 50
+          minLength: 3
+        email:
+          type: string
+          maxLength: 120
+          minLength: 0
+        phone:
+          type: string
+          maxLength: 25
+          minLength: 0
+        address:
+          type: string
+          maxLength: 255
+          minLength: 0
+      required:
+      - email
+      - firstName
+      - lastName
+      - studentNumber
+      - username
+    StudentCreatedResponse:
+      type: object
+      properties:
+        student:
+          $ref: '#/components/schemas/StudentResponse'
+        emailSent:
+          type: boolean
+    RoomPlacementRequest:
+      type: object
+      properties:
+        studentId:
+          type: integer
+          format: int64
+        roomId:
+          type: integer
+          format: int64
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+      required:
+      - endDate
+      - roomId
+      - startDate
+      - studentId
+    RoomPlacementResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        studentId:
+          type: integer
+          format: int64
+        studentNumber:
+          type: string
+        studentName:
+          type: string
+        roomId:
+          type: integer
+          format: int64
+        buildingName:
+          type: string
+        roomNumber:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        active:
+          type: boolean
+    LeaveRequestCreateDto:
+      type: object
+      properties:
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - endDate
+      - reason
+      - startDate
+    LeaveRequestResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        studentId:
+          type: integer
+          format: int64
+        studentNumber:
+          type: string
+        studentName:
+          type: string
+        roomNumber:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        reason:
+          type: string
+        staffComment:
+          type: string
+        status:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+        createdAt:
+          type: string
+          format: date-time
+    ResetPasswordRequest:
+      type: object
+      properties:
+        token:
+          type: string
+        newPassword:
+          type: string
+          maxLength: 100
+          minLength: 6
+      required:
+      - newPassword
+      - token
+    UserCreateRequest:
+      type: object
+      properties:
+        role:
+          type: string
+          enum:
+          - STUDENT
+          - STAFF
+        username:
+          type: string
+          maxLength: 50
+          minLength: 3
+        email:
+          type: string
+        password:
+          type: string
+          maxLength: 100
+          minLength: 6
+        phone:
+          type: string
+          maxLength: 25
+          minLength: 0
+        studentNumber:
+          type: string
+          maxLength: 30
+          minLength: 0
+        firstName:
+          type: string
+          maxLength: 60
+          minLength: 0
+        lastName:
+          type: string
+          maxLength: 60
+          minLength: 0
+        address:
+          type: string
+          maxLength: 255
+          minLength: 0
+        staffNumber:
+          type: string
+          maxLength: 30
+          minLength: 0
+        title:
+          type: string
+          maxLength: 80
+          minLength: 0
+      required:
+      - email
+      - password
+      - role
+      - username
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        userId:
+          type: integer
+          format: int64
+        username:
+          type: string
+        role:
+          type: string
+          enum:
+          - STUDENT
+          - STAFF
+        displayName:
+          type: string
+    LoginRequest:
+      type: object
+      properties:
+        identifier:
+          type: string
+        password:
+          type: string
+      required:
+      - identifier
+      - password
+    ForgotPasswordRequest:
+      type: object
+      properties:
+        identifier:
+          type: string
+      required:
+      - identifier
+    LeaveReviewRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          maxLength: 500
+          minLength: 0
+  securitySchemes:
+    bearerAuth:
+      type: http
+      name: bearerAuth
+      scheme: bearer
+      bearerFormat: JWT

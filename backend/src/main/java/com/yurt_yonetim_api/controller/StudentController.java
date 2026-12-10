@@ -1,5 +1,6 @@
 package com.yurt_yonetim_api.controller;
 
+import com.yurt_yonetim_api.controller.doc.StudentControllerDoc;
 import com.yurt_yonetim_api.dto.StaffStudentCreateRequest;
 import com.yurt_yonetim_api.dto.StudentCreatedResponse;
 import com.yurt_yonetim_api.dto.StudentProfileUpdateRequest;
@@ -25,10 +26,11 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/students")
 @RequiredArgsConstructor
-public class StudentController {
+public class StudentController implements StudentControllerDoc {
 
     private final StudentService studentService;
 
+    @Override
     @PostMapping
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<StudentCreatedResponse> createStudent(
@@ -37,6 +39,7 @@ public class StudentController {
         return ResponseEntity.status(HttpStatus.CREATED).body(studentService.createStudentByStaff(request));
     }
 
+    @Override
     @GetMapping
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<List<StudentResponse>> listOrSearch(
@@ -45,6 +48,7 @@ public class StudentController {
         return ResponseEntity.ok(studentService.listOrSearchStudents(query));
     }
 
+    @Override
     @GetMapping("/{studentId}")
     @PreAuthorize("hasAnyRole('STUDENT', 'STAFF')")
     public ResponseEntity<StudentResponse> getById(
@@ -54,6 +58,7 @@ public class StudentController {
         return ResponseEntity.ok(studentService.getStudentProfile(studentId, authentication.getName()));
     }
 
+    @Override
     @PutMapping("/{studentId}/profile")
     @PreAuthorize("hasAnyRole('STUDENT', 'STAFF')")
     public ResponseEntity<StudentResponse> updateProfile(
