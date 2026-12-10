@@ -15,6 +15,8 @@ public interface RoomPlacementRepository extends JpaRepository<RoomPlacement, Lo
 
     List<RoomPlacement> findByRoomIdAndActiveTrue(Long roomId);
 
+    long countByRoomIdAndActiveTrue(Long roomId);
+
     Optional<RoomPlacement> findFirstByStudentIdAndActiveTrue(Long studentId);
 
     @Query("""

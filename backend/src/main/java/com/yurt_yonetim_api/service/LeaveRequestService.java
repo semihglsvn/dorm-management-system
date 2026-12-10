@@ -60,6 +60,18 @@ public class LeaveRequestService {
     }
 
     @Transactional(readOnly = true)
+    public List<LeaveRequestResponse> getAllLeaveRequestsForStaff(String requesterUsername) {
+        BaseUser requester = getUserByUsername(requesterUsername);
+        if (requester.getRole() != Role.STAFF) {
+            throw new UnauthorizedAccessException("Only staff can view all leave requests.");
+        }
+
+        return leaveRequestRepository.findAllByOrderByStartDateDesc().stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<LeaveRequestResponse> getMyLeaveRequests(String requesterUsername) {
         BaseUser requester = getUserByUsername(requesterUsername);
         Student student = findStudentByUserId(requester.getId());

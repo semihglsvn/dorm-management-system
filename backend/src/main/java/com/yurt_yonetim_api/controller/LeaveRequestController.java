@@ -40,6 +40,12 @@ public class LeaveRequestController {
                 .body(leaveRequestService.createLeaveRequest(dto, authentication.getName()));
     }
 
+    @GetMapping
+    @PreAuthorize("hasRole('STAFF')")
+    public ResponseEntity<List<LeaveRequestResponse>> allLeaves(Authentication authentication) {
+        return ResponseEntity.ok(leaveRequestService.getAllLeaveRequestsForStaff(authentication.getName()));
+    }
+
     @GetMapping("/me")
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<List<LeaveRequestResponse>> myLeaves(Authentication authentication) {

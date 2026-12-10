@@ -37,7 +37,7 @@ public class DormRoomService {
         room.setBuildingName(building);
         room.setRoomNumber(roomNumber);
         room.setCapacity(request.capacity());
-        room.setFeatures(request.features());
+        room.setFeatures(request.features() != null ? request.features().trim() : null);
 
         DormRoom saved = dormRoomRepository.save(room);
         return toResponse(saved);
@@ -67,7 +67,7 @@ public class DormRoomService {
         room.setBuildingName(building);
         room.setRoomNumber(roomNumber);
         room.setCapacity(request.capacity());
-        room.setFeatures(request.features());
+        room.setFeatures(request.features() != null ? request.features().trim() : null);
 
         return toResponse(dormRoomRepository.save(room));
     }

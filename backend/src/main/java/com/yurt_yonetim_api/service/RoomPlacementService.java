@@ -40,7 +40,7 @@ public class RoomPlacementService {
         placement.setEndDate(request.endDate());
         placement.setActive(true);
 
-        return toResponse(roomPlacementRepository.save(placement));
+        return toResponse(roomPlacementRepository.saveAndFlush(placement));
     }
 
     @Transactional
@@ -57,7 +57,7 @@ public class RoomPlacementService {
                     if (current.getEndDate().isAfter(request.startDate())) {
                         current.setEndDate(request.startDate());
                     }
-                    roomPlacementRepository.save(current);
+                    roomPlacementRepository.saveAndFlush(current);
                 });
 
         placementStrategy.validate(targetRoom, student, request.startDate(), request.endDate());
@@ -69,7 +69,7 @@ public class RoomPlacementService {
         nextPlacement.setEndDate(request.endDate());
         nextPlacement.setActive(true);
 
-        return toResponse(roomPlacementRepository.save(nextPlacement));
+        return toResponse(roomPlacementRepository.saveAndFlush(nextPlacement));
     }
 
     @Transactional
@@ -86,7 +86,7 @@ public class RoomPlacementService {
             placement.setEndDate(LocalDate.now());
         }
 
-        return toResponse(roomPlacementRepository.save(placement));
+        return toResponse(roomPlacementRepository.saveAndFlush(placement));
     }
 
     @Transactional(readOnly = true)

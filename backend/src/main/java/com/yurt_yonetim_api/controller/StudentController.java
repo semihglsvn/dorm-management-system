@@ -1,15 +1,19 @@
 package com.yurt_yonetim_api.controller;
 
+import com.yurt_yonetim_api.dto.StaffStudentCreateRequest;
+import com.yurt_yonetim_api.dto.StudentCreatedResponse;
 import com.yurt_yonetim_api.dto.StudentProfileUpdateRequest;
 import com.yurt_yonetim_api.dto.StudentResponse;
 import com.yurt_yonetim_api.service.StudentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,6 +28,14 @@ import java.util.List;
 public class StudentController {
 
     private final StudentService studentService;
+
+    @PostMapping
+    @PreAuthorize("hasRole('STAFF')")
+    public ResponseEntity<StudentCreatedResponse> createStudent(
+            @Valid @RequestBody StaffStudentCreateRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(studentService.createStudentByStaff(request));
+    }
 
     @GetMapping
     @PreAuthorize("hasRole('STAFF')")
