@@ -1,0 +1,72 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam dpi 150
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 12
+
+skinparam participant {
+  BackgroundColor #FFFFFF
+  BorderColor #1E293B
+  FontColor #0F172A
+}
+
+skinparam actor {
+  BackgroundColor #E2E8F0
+  BorderColor #1E293B
+  FontColor #0F172A
+}
+
+skinparam arrow {
+  Color #0F172A
+  FontColor #0F172A
+}
+
+skinparam sequence {
+  LifeLineBorderColor #475569
+  LifeLineBackgroundColor #F8FAFC
+}
+
+actor "Student" as Student
+participant "LeaveRequestController" as Controller
+participant "LeaveRequestService" as Service
+participant "BaseUserRepository" as UserRepo
+participant "StudentRepository" as StudentRepo
+participant "DormitoryPolicyManager" as Policy
+participant "LeaveRequestRepository" as LeaveRepo
+participant "RoomPlacementRepository" as PlacementRepo
+actor "Staff" as Staff
+participant "LeaveStateResolver" as Resolver
+participant "LeaveRequestState" as State
+participant "LeaveRequestEventPublisher" as Publisher
+
+Student -> Controller : POST /api/leaves
+Controller -> Service : createLeaveRequest(dto, username)
+Service -> UserRepo : findByUsername(username)
+UserRepo --> Service : baseUser
+Service -> StudentRepo : findById(userId)
+StudentRepo --> Service : student
+Service -> Policy : getInstance()
+Policy --> Service : policy
+Service -> LeaveRepo : save(leaveRequest)
+LeaveRepo --> Service : savedLeave
+Service -> PlacementRepo : findFirstByStudentIdAndActiveTrue(studentId)
+PlacementRepo --> Service : activePlacement
+Service --> Controller : LeaveRequestResponse (PENDING)
+Controller --> Student : 201 Created
+
+Staff -> Controller : PATCH /api/leaves/{leaveId}/approve
+Controller -> Service : approveLeave(leaveId, reviewRequest)
+Service -> LeaveRepo : findById(leaveId)
+LeaveRepo --> Service : leaveRequest
+Service -> Resolver : resolve(status)
+Resolver --> Service : state
+Service -> State : approve(leaveRequest, comment)
+Service -> LeaveRepo : save(leaveRequest)
+LeaveRepo --> Service : savedLeave
+Service -> Publisher : notifyDecision(savedLeave)
+Service -> PlacementRepo : findFirstByStudentIdAndActiveTrue(studentId)
+PlacementRepo --> Service : activePlacement
+Service --> Controller : LeaveRequestResponse (APPROVED)
+Controller --> Staff : 200 OK
+@enduml

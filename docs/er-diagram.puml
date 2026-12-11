@@ -1,0 +1,104 @@
+@startuml
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam dpi 150
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 12
+
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #1E293B
+  FontColor #0F172A
+}
+
+skinparam arrow {
+  Color #0F172A
+  FontColor #0F172A
+}
+
+entity "users" as users {
+  * **id** : bigint(20) <<PK>>
+  --
+  * **username** : varchar(50) <<UK>>
+  * **email** : varchar(120) <<UK>>
+  * password_hash : varchar(255)
+  phone : varchar(25)
+  * role : enum('STAFF', 'STUDENT')
+  * created_at : datetime(6)
+  * updated_at : datetime(6)
+}
+
+entity "students" as students {
+  * **user_id** : bigint(20) <<PK, FK>>
+  --
+  * **student_number** : varchar(30) <<UK>>
+  * first_name : varchar(60)
+  * last_name : varchar(60)
+  address : varchar(255)
+}
+
+entity "staff" as staff {
+  * **user_id** : bigint(20) <<PK, FK>>
+  --
+  * **staff_number** : varchar(30) <<UK>>
+  * first_name : varchar(60)
+  * last_name : varchar(60)
+  title : varchar(80)
+}
+
+entity "dorm_rooms" as dorm_rooms {
+  * **id** : bigint(20) <<PK>>
+  --
+  * **building_name** : varchar(80) <<UK1>>
+  * **room_number** : varchar(20) <<UK1>>
+  * capacity : int(11)
+  features : varchar(255)
+  * created_at : datetime(6)
+  * updated_at : datetime(6)
+}
+
+entity "room_placements" as room_placements {
+  * **id** : bigint(20) <<PK>>
+  --
+  * **student_id** : bigint(20) <<FK>>
+  * **room_id** : bigint(20) <<FK>>
+  * start_date : date
+  * end_date : date
+  * active : bit(1)
+  * created_at : datetime(6)
+  * updated_at : datetime(6)
+}
+
+entity "leave_requests" as leave_requests {
+  * **id** : bigint(20) <<PK>>
+  --
+  * **student_id** : bigint(20) <<FK>>
+  * start_date : date
+  * end_date : date
+  * reason : varchar(500)
+  staff_comment : varchar(500)
+  * status : enum('APPROVED', 'PENDING', 'REJECTED')
+  * created_at : datetime(6)
+  * updated_at : datetime(6)
+}
+
+entity "password_reset_tokens" as password_reset_tokens {
+  * **id** : bigint(20) <<PK>>
+  --
+  * **user_id** : bigint(20) <<FK>>
+  * **token** : varchar(6) <<UK>>
+  * expires_at : datetime(6)
+  * created_at : datetime(6)
+  * updated_at : datetime(6)
+}
+
+users ||..o| students : "user_id"
+users ||..o| staff : "user_id"
+users ||..o{ password_reset_tokens : "user_id"
+
+students ||..o{ room_placements : "student_id"
+dorm_rooms ||..o{ room_placements : "room_id"
+
+students ||..o{ leave_requests : "student_id"
+@enduml

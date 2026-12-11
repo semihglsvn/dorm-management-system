@@ -1,0 +1,73 @@
+@startuml
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam dpi 150
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 12
+
+skinparam actor {
+  BackgroundColor #E2E8F0
+  BorderColor #1E293B
+  FontColor #0F172A
+}
+
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #1E293B
+  FontColor #0F172A
+}
+
+skinparam rectangle {
+  BackgroundColor #F8FAFC
+  BorderColor #475569
+  FontColor #0F172A
+}
+
+skinparam arrow {
+  Color #0F172A
+  FontColor #0F172A
+}
+
+actor "Öğrenci" as Student
+actor "Yurt Personeli" as Staff
+
+rectangle "PRJ-2: Yurt Yönetim Sistemi" {
+  usecase "Sisteme Giriş Yap\n(Kullanıcı Adı / E-posta / Öğrenci No)" as UC_Login
+  usecase "Şifre Değiştir / Şifre Sıfırla" as UC_Password
+
+  ' Öğrenci işlemleri
+  usecase "Profil Bilgilerini Görüntüle ve Güncelle" as UC_StuProfile
+  usecase "Oda ve Oda Arkadaşlarını Görüntüle" as UC_StuRoom
+  usecase "İzin Talebi Oluştur" as UC_CreateLeave
+  usecase "İzin Taleplerini ve Geçmişini Görüntüle" as UC_ViewLeaves
+
+  ' Yurt personeli işlemleri
+  usecase "Yeni Öğrenci Kaydı Oluştur" as UC_CreateStudent
+  usecase "Öğrencileri Listele, Ara ve Detay İncele" as UC_ManageStudents
+  usecase "Oda Oluştur, Güncelle ve Ara" as UC_ManageRooms
+  usecase "Oda Listesi ve Doluluk Haritasını Görüntüle" as UC_RoomOccupancy
+  usecase "Öğrenci Yerleştir / Oda Değiştir / Çıkış Yap" as UC_Placement
+  usecase "İzin Taleplerini Listele ve Takvimde İncele" as UC_StaffLeaves
+  usecase "İzin Talebini Onayla veya Reddet\n(Açıklama ile)" as UC_ReviewLeave
+  usecase "Tarih Aralığına Göre İzinli Öğrencileri Listele" as UC_OnLeaveRange
+}
+
+Student --> UC_Login
+Student --> UC_Password
+Student --> UC_StuProfile
+Student --> UC_StuRoom
+Student --> UC_CreateLeave
+Student --> UC_ViewLeaves
+
+Staff --> UC_Login
+Staff --> UC_Password
+Staff --> UC_CreateStudent
+Staff --> UC_ManageStudents
+Staff --> UC_ManageRooms
+Staff --> UC_RoomOccupancy
+Staff --> UC_Placement
+Staff --> UC_StaffLeaves
+Staff --> UC_ReviewLeave
+Staff --> UC_OnLeaveRange
+@enduml
