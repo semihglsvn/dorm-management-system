@@ -1,0 +1,189 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam backgroundColor #FFFFFF
+skinparam dpi 150
+top to bottom direction
+
+skinparam class {
+  BackgroundColor #F8F9FA
+  BorderColor #2B3A4A
+  FontColor #1F2428
+  AttributeFontColor #212529
+  StereotypeFontColor #495057
+}
+
+skinparam interface {
+  BackgroundColor #E9ECEF
+  BorderColor #2B3A4A
+  FontColor #1F2428
+}
+
+skinparam enum {
+  BackgroundColor #F1F3F5
+  BorderColor #495057
+  FontColor #1F2428
+}
+
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #6C757D
+  FontColor #2B3A4A
+}
+
+skinparam arrow {
+  Color #2B3A4A
+  FontColor #212529
+}
+
+package "com.yurt_yonetim_api.model" {
+  abstract class BaseEntity
+  abstract class BaseUser
+  class DormRoom
+  class LeaveRequest
+  enum LeaveStatus
+  class PasswordResetToken
+  enum Role
+  class RoomPlacement
+  class Staff
+  class Student
+}
+
+package "com.yurt_yonetim_api.controller.doc" {
+  interface AuthControllerDoc
+  interface DormRoomControllerDoc
+  interface LeaveRequestControllerDoc
+  interface RoomPlacementControllerDoc
+  interface StudentControllerDoc
+}
+
+package "com.yurt_yonetim_api.controller" {
+  class AuthController
+  class DormRoomController
+  class LeaveRequestController
+  class RoomPlacementController
+  class StudentController
+}
+
+package "com.yurt_yonetim_api.service" {
+  class AuthService
+  class DormRoomService
+  class LeaveRequestService
+  class MailNotificationService
+  class PasswordRecoveryService
+  class RoomPlacementService
+  class StudentService
+}
+
+package "com.yurt_yonetim_api.repository" {
+  interface BaseUserRepository
+  interface DormRoomRepository
+  interface LeaveRequestRepository
+  interface PasswordResetTokenRepository
+  interface RoomPlacementRepository
+  interface StaffRepository
+  interface StudentRepository
+}
+
+package "com.yurt_yonetim_api.pattern" {
+  interface UserFactory
+  class StudentUserFactory
+  class StaffUserFactory
+  class UserFactoryProvider
+
+  interface LeaveStatusObserver
+  class LeaveAuditLogObserver
+  class LeaveNotificationObserver
+  class LeaveRequestEventPublisher
+
+  class DormitoryPolicyManager
+
+  interface LeaveRequestState
+  class PendingLeaveState
+  class ApprovedLeaveState
+  class RejectedLeaveState
+  class LeaveStateResolver
+
+  interface RoomPlacementStrategy
+  class StandardRoomPlacementStrategy
+}
+
+package "com.yurt_yonetim_api.security" {
+  class AuthRateLimitFilter
+  class DormPrefixStripFilter
+  class JwtAuthenticationFilter
+  class JwtService
+}
+
+package "com.yurt_yonetim_api.exception" {
+  class BusinessRuleException
+  class DuplicateResourceException
+  class GlobalExceptionHandler
+  class InvalidCredentialsException
+  class InvalidLeaveDateException
+  class InvalidStateTransitionException
+  class OverlappingPlacementException
+  class ResourceNotFoundException
+  class RoomCapacityExceededException
+  class UnauthorizedAccessException
+}
+
+' Abstract classes & domain hierarchy
+BaseEntity <|-- BaseUser
+BaseEntity <|-- DormRoom
+BaseEntity <|-- LeaveRequest
+BaseEntity <|-- PasswordResetToken
+BaseEntity <|-- RoomPlacement
+BaseUser <|-- Staff
+BaseUser <|-- Student
+
+' Controller docs
+AuthControllerDoc <|.. AuthController
+DormRoomControllerDoc <|.. DormRoomController
+LeaveRequestControllerDoc <|.. LeaveRequestController
+RoomPlacementControllerDoc <|.. RoomPlacementController
+StudentControllerDoc <|.. StudentController
+
+' Design patterns
+UserFactory <|.. StaffUserFactory
+UserFactory <|.. StudentUserFactory
+UserFactoryProvider --> UserFactory
+
+LeaveStatusObserver <|.. LeaveAuditLogObserver
+LeaveStatusObserver <|.. LeaveNotificationObserver
+LeaveRequestEventPublisher --> LeaveStatusObserver
+
+LeaveRequestState <|.. PendingLeaveState
+LeaveRequestState <|.. ApprovedLeaveState
+LeaveRequestState <|.. RejectedLeaveState
+LeaveStateResolver --> LeaveRequestState
+
+RoomPlacementStrategy <|.. StandardRoomPlacementStrategy
+
+' Core flow links
+AuthController --> AuthService
+AuthController --> PasswordRecoveryService
+DormRoomController --> DormRoomService
+LeaveRequestController --> LeaveRequestService
+RoomPlacementController --> RoomPlacementService
+StudentController --> StudentService
+
+LeaveRequestService --> LeaveRequestRepository
+LeaveRequestService --> LeaveStateResolver
+LeaveRequestService --> LeaveRequestEventPublisher
+LeaveRequestService --> DormitoryPolicyManager
+
+RoomPlacementService --> RoomPlacementRepository
+RoomPlacementService --> DormRoomService
+RoomPlacementService --> RoomPlacementStrategy
+
+DormRoomService --> DormRoomRepository
+DormRoomService --> RoomPlacementRepository
+
+StudentService --> StudentRepository
+StudentService --> UserFactoryProvider
+StudentService --> MailNotificationService
+
+AuthService --> BaseUserRepository
+AuthService --> JwtService
+@enduml
