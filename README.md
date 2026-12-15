@@ -215,3 +215,6 @@ cd frontend
 npm install
 npm run dev
 ```
+### Collaborators 
+https://github.com/polatcaltntas
+https://github.com/mehmetaa52
