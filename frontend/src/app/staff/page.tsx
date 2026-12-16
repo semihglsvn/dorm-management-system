@@ -66,6 +66,8 @@ export default function StaffPortalPage() {
   const [capacity, setCapacity] = useState("2");
   const [features, setFeatures] = useState("");
   const [savingRoom, setSavingRoom] = useState(false);
+  const [deletingRoom, setDeletingRoom] = useState(false);
+  const [confirmDeleteRoomId, setConfirmDeleteRoomId] = useState<number | null>(null);
 
   // Placement form
   const [placementStudentId, setPlacementStudentId] = useState("");
@@ -148,6 +150,7 @@ export default function StaffPortalPage() {
   async function handleSelectRoom(room: DormRoom) {
     setSelectedRoom(room);
     setEditingRoomId(room.id);
+    setConfirmDeleteRoomId(null);
     setBuildingName(room.buildingName);
     setRoomNumber(room.roomNumber);
     setCapacity(String(room.capacity));
@@ -162,10 +165,35 @@ export default function StaffPortalPage() {
 
   function resetRoomForm() {
     setEditingRoomId(null);
+    setConfirmDeleteRoomId(null);
     setBuildingName("");
     setRoomNumber("");
     setCapacity("2");
     setFeatures("");
+  }
+
+  async function handleDeleteRoom(roomId: number) {
+    setError(null);
+    setNotice(null);
+    setDeletingRoom(true);
+    try {
+      await apiFetch<void>(`/rooms/${roomId}`, {
+        method: "DELETE",
+      });
+      if (placementRoomId === String(roomId)) {
+        setPlacementRoomId("");
+      }
+      setSelectedRoom(null);
+      setRoomActivePlacements([]);
+      resetRoomForm();
+      setNotice("Oda silindi.");
+      await refreshAll(studentQuery);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Oda silinemedi.");
+    } finally {
+      setDeletingRoom(false);
+      setConfirmDeleteRoomId(null);
+    }
   }
 
   async function handleRoomSubmit(e: FormEvent) {
@@ -482,9 +510,48 @@ export default function StaffPortalPage() {
                   />
                 </div>
 
-                <button type="submit" disabled={savingRoom} className="gov-btn-primary">
-                  {savingRoom ? "Kaydediliyor..." : editingRoomId ? "Odayı Güncelle" : "Oda Oluştur"}
-                </button>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+                  <button type="submit" disabled={savingRoom || deletingRoom} className="gov-btn-primary">
+                    {savingRoom ? "Kaydediliyor..." : editingRoomId ? "Odayı Güncelle" : "Oda Oluştur"}
+                  </button>
+
+                  {editingRoomId !== null && (
+                    confirmDeleteRoomId === editingRoomId ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={deletingRoom || savingRoom}
+                          onClick={() => void handleDeleteRoom(editingRoomId)}
+                          className="gov-btn-danger"
+                        >
+                          {deletingRoom ? "Siliniyor..." : "Silmeyi Onayla"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingRoom}
+                          onClick={() => setConfirmDeleteRoomId(null)}
+                          className="gov-btn-secondary"
+                        >
+                          İptal
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={savingRoom || deletingRoom || (selectedRoom?.activeOccupants ?? 0) > 0}
+                        title={
+                          (selectedRoom?.activeOccupants ?? 0) > 0
+                            ? "Aktif öğrencisi bulunan oda silinemez."
+                            : "Seçili odayı sil"
+                        }
+                        onClick={() => setConfirmDeleteRoomId(editingRoomId)}
+                        className="gov-btn-danger"
+                      >
+                        Odayı Sil
+                      </button>
+                    )
+                  )}
+                </div>
               </form>
 
               <div className="gov-panel-muted">

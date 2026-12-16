@@ -223,6 +223,15 @@ body {
   cursor: pointer;
 }
 
+.gov-btn-danger:hover:not(:disabled) {
+  background-color: #f1aeb5;
+}
+
+.gov-btn-danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .gov-link-btn {
   background: none;
   border: none;
